@@ -5,10 +5,10 @@
 
   // One garden year: four seasons, six days each. Winter day 6 ends in Frost.
   var SEASONS = [
-    { id: 'spring', name: 'Spring', short: 'SPR', days: 6, sky: '#aee3f5', grass: '#7cc24a', soil: '#6b4a2b', accent: '#ff8fb3', leaf: '#4da337' },
-    { id: 'summer', name: 'Summer', short: 'SUM', days: 6, sky: '#ffe08a', grass: '#5da83a', soil: '#7a5230', accent: '#ffcf3f', leaf: '#2f7d2a' },
-    { id: 'autumn', name: 'Autumn', short: 'AUT', days: 6, sky: '#f7b267', grass: '#a8a03c', soil: '#6e4526', accent: '#ff7a3c', leaf: '#c96a1e' },
-    { id: 'winter', name: 'Winter', short: 'WIN', days: 6, sky: '#cfd8ea', grass: '#8fae8b', soil: '#5d4030', accent: '#7fd4ff', leaf: '#3e7d5a' }
+    { id: 'spring', name: 'Spring', short: 'SPR', days: 6, sky: '#aee3f5', grass: '#6db33f', soil: '#5d3d24', accent: '#ff8fb3', leaf: '#4da337' },
+    { id: 'summer', name: 'Summer', short: 'SUM', days: 6, sky: '#ffe08a', grass: '#4f9e33', soil: '#7a5230', accent: '#ffcf3f', leaf: '#2f7d2a' },
+    { id: 'autumn', name: 'Autumn', short: 'AUT', days: 6, sky: '#f7b267', grass: '#a8872f', soil: '#6e4526', accent: '#ff7a3c', leaf: '#c96a1e' },
+    { id: 'winter', name: 'Winter', short: 'WIN', days: 6, sky: '#cfd8ea', grass: '#a3bfa8', soil: '#54402e', accent: '#7fd4ff', leaf: '#3e7d5a' }
   ];
 
   var DAYS_PER_SEASON = 6;

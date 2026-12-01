@@ -112,33 +112,52 @@
   }
 
   // The watering can, drawn at (x, y) pointing right, scale s.
+  // Body with a domed lid, a spout angled down to a rose head, and a
+  // handle on the left — so it reads as a can held in a hand, never a blob.
   function drawCan(ctx, x, y, s, tilt) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(tilt || 0);
     ctx.scale(s, s);
+    // Handle (behind the body).
+    ctx.strokeStyle = '#2f5f94';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(-19, -2, 10, -Math.PI * 0.75, Math.PI * 0.75);
+    ctx.stroke();
+    // Body.
     ctx.fillStyle = '#3f7fc2';
-    rr(ctx, -16, -12, 30, 24, 6);
+    rr(ctx, -16, -12, 30, 26, 7);
+    ctx.fill();
+    ctx.fillStyle = '#5ea3dd';
+    rr(ctx, -13, -9, 24, 8, 4);
     ctx.fill();
     ctx.fillStyle = '#2f5f94';
-    ctx.fillRect(-16, -12, 30, 5);
+    rr(ctx, -16, -12, 30, 5, 3);
+    ctx.fill();
+    // Domed lid + knob.
+    ctx.fillStyle = '#2f5f94';
+    ctx.beginPath();
+    ctx.arc(-1, -12, 7, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#ffd94d';
+    circle(ctx, -1, -19, 3);
+    // Spout, angled down to the rose head.
     ctx.fillStyle = '#3f7fc2';
     ctx.beginPath();
-    ctx.moveTo(14, -6);
-    ctx.lineTo(30, -14);
-    ctx.lineTo(30, -2);
-    ctx.lineTo(14, 4);
+    ctx.moveTo(13, -8);
+    ctx.lineTo(30, -18);
+    ctx.lineTo(33, -10);
+    ctx.lineTo(16, 2);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#7fb8e8';
-    circle(ctx, 31, -16, 4);
-    ctx.strokeStyle = '#2f5f94';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(-20, 0, 9, -Math.PI / 2, Math.PI / 2);
-    ctx.stroke();
-    ctx.fillStyle = '#ffd94d';
-    circle(ctx, -4, -15, 3);
+    // Rose head with holes.
+    ctx.fillStyle = '#2f5f94';
+    circle(ctx, 33, -14, 5.5);
+    ctx.fillStyle = '#9fd0f2';
+    circle(ctx, 31, -16, 1.2);
+    circle(ctx, 35, -15, 1.2);
+    circle(ctx, 33, -11, 1.2);
     ctx.restore();
   }
 
@@ -156,6 +175,62 @@
     ctx.restore();
   }
 
+  // Soft ground shadow under a plant or the gardener.
+  function shadow(ctx, x, y, rx, ry) {
+    ctx.fillStyle = 'rgba(0,0,0,0.20)';
+    ellipse(ctx, x, y, rx, ry || rx * 0.28);
+  }
+
+  // Deterministic speckles (soil texture, stones): same every run.
+  function speckle(ctx, x, y, w, h, seed, n, colors) {
+    var rng = D.mulberry32(seed);
+    for (var i = 0; i < n; i++) {
+      ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
+      circle(ctx, x + 4 + rng() * (w - 8), y + 4 + rng() * (h - 8), 1 + rng() * 2.2);
+    }
+  }
+
+  // A little grass tuft: three blades.
+  function tuft(ctx, x, y, color, s) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x - 3 * s, y - 7 * s, x - 5 * s, y - 11 * s);
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x, y - 8 * s, x, y - 13 * s);
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + 3 * s, y - 7 * s, x + 5 * s, y - 11 * s);
+    ctx.stroke();
+  }
+
+  // A tiny wildflower: stem + 5 petals.
+  function flowerDot(ctx, x, y, petal, s) {
+    ctx.strokeStyle = '#3e7d2a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x, y - 8 * s);
+    ctx.stroke();
+    ctx.fillStyle = petal;
+    for (var i = 0; i < 5; i++) {
+      var a = (i / 5) * Math.PI * 2;
+      circle(ctx, x + Math.cos(a) * 3.4 * s, y - 8 * s + Math.sin(a) * 3.4 * s, 2.4 * s);
+    }
+    ctx.fillStyle = '#ffd94d';
+    circle(ctx, x, y - 8 * s, 2 * s);
+  }
+
+  // Miniature of a mature crop (seed-shelf + harvest-chip icons): the real
+  // mature drawing, shrunk — so the icon IS the plant, not a coloured dot.
+  function drawMiniCrop(ctx, crop, x, baseY, s) {
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.scale(s, s);
+    drawMature(ctx, crop, 0, 0);
+    ctx.restore();
+  }
+
   // --- Plants ---------------------------------------------------------------
   // Every crop is recognisable at every stage: seed dots, a sprout, a growing
   // plant, then the mature crop drawn by its shape. pop (0..1) squash-stretches
@@ -168,37 +243,44 @@
       squash = 1 + 0.25 * k;
       stretch = 1 - 0.18 * k;
     }
+    // Mature plants are BIG: they fill ~2/3 of the plot, fruit first.
+    if (stage === 3) { squash *= 1.28; stretch *= 1.28; }
     ctx.save();
     ctx.translate(cx, baseY);
     ctx.scale(squash, stretch);
     if (stage === 0) {
+      // Seed: a little soil mound with three seeds on top.
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ellipse(ctx, 0, 0, 12, 3.5);
       ctx.fillStyle = crop.dark;
-      circle(ctx, -5, -4, 3.5);
-      circle(ctx, 4, -3, 3.5);
-      circle(ctx, 0, -7, 3);
+      circle(ctx, -6, -4, 4);
+      circle(ctx, 5, -3, 4);
+      circle(ctx, 0, -8, 3.5);
       ctx.fillStyle = '#d9c49a';
-      circle(ctx, -5, -5, 1.2);
-      circle(ctx, 4, -4, 1.2);
+      circle(ctx, -6, -5, 1.4);
+      circle(ctx, 5, -4, 1.4);
     } else if (stage === 1) {
       ctx.strokeStyle = '#3e7d2a';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(2, -10, 0, -16);
+      ctx.quadraticCurveTo(2, -12, 0, -20);
       ctx.stroke();
-      leaf(ctx, 0, -12, 13, -2.4, '#58b368');
-      leaf(ctx, 0, -12, 13, -0.7, '#6fc46f');
+      leaf(ctx, 0, -15, 16, -2.4, '#58b368');
+      leaf(ctx, 0, -15, 16, -0.7, '#6fc46f');
+      leaf(ctx, 0, -10, 12, -1.5, '#4da337');
     } else if (stage === 2) {
       ctx.strokeStyle = '#2f7d2a';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(3, -18, 0, -30);
+      ctx.quadraticCurveTo(3, -22, 0, -38);
       ctx.stroke();
-      leaf(ctx, 0, -16, 17, -2.5, '#4da337');
-      leaf(ctx, 0, -20, 17, -0.6, '#5cb85c');
-      leaf(ctx, 0, -26, 14, -1.9, '#6fc46f');
-      leaf(ctx, 0, -10, 15, -1.2, '#3e8f3e');
+      leaf(ctx, 0, -20, 21, -2.5, '#4da337');
+      leaf(ctx, 0, -26, 21, -0.6, '#5cb85c');
+      leaf(ctx, 0, -32, 18, -1.9, '#6fc46f');
+      leaf(ctx, 0, -12, 19, -1.2, '#3e8f3e');
+      leaf(ctx, 0, -30, 16, -1.4, '#58b368');
     } else {
       drawMature(ctx, crop, 0, 0);
     }
@@ -394,9 +476,7 @@
         ctx.stroke();
       }
       ctx.fillStyle = crop.color;
-      circle(ctx, r.x + 14, r.y + 16, 9);
-      ctx.fillStyle = crop.dark;
-      circle(ctx, r.x + 14, r.y + 16, 4);
+      drawMiniCrop(ctx, crop, r.x + 15, r.y + 28, 0.42);
       text(ctx, crop.name, r.x + 30, r.y + 11, 13, '#ffffff');
       text(ctx, D.SEASONS[D.seasonIndexOf(crop.id)].short + (inSeason ? ' ★' : '') + '  ' + crop.days + 'd  ' + crop.value + 'c', r.x + 30, r.y + 25, 10, inSeason ? '#ffe08a' : '#a9c69a');
       text(ctx, 'x' + (g.seeds[crop.id] || 0), r.x + r.w - 8, r.y + 11, 13, '#ffffff', 'right', '900');
@@ -411,8 +491,7 @@
       ctx.fillStyle = '#33582b';
       rr(ctx, r.x, r.y, r.w, r.h, 5);
       ctx.fill();
-      ctx.fillStyle = crop.color;
-      circle(ctx, r.x + 10, r.y + 13, 6);
+      drawMiniCrop(ctx, crop, r.x + 10, r.y + 23, 0.3);
       text(ctx, 'x' + (g.harvest[crop.id] || 0), r.x + 20, r.y + 14, 12, '#ffffff');
     });
   }
@@ -529,29 +608,54 @@
 
   function drawGarden(ctx, g) {
     var s = S.seasonNow(g);
-    // Sky strip above the beds
-    ctx.fillStyle = s.season.sky;
-    ctx.fillRect(L.garden.x, L.garden.y, L.garden.w, 0);
-    // Grass
+    // Grass, with deterministic tufts, wildflowers and stones in the
+    // margins — never flat green.
     ctx.fillStyle = s.season.grass;
     ctx.fillRect(L.garden.x, L.garden.y, L.garden.w, L.garden.h);
-    // Decorative flowers / snow dots by season
     var rng = D.mulberry32(42);
+    var tuftCols = ['#4da337', '#5cb85c', '#3e8f3e'];
+    for (var t = 0; t < 12; t++) {
+      var tx = L.garden.x + 12 + rng() * 44;
+      var ty = L.garden.y + 90 + rng() * (L.garden.h - 130);
+      tuft(ctx, tx, ty, tuftCols[Math.floor(rng() * 3)], 0.9 + rng() * 0.5);
+    }
+    for (var fl = 0; fl < 6; fl++) {
+      var fx = L.garden.x + 16 + rng() * 40;
+      var fy = L.garden.y + 60 + rng() * (L.garden.h - 110);
+      flowerDot(ctx, fx, fy, ['#ff8fb3', '#ffd94d', '#ffffff'][Math.floor(rng() * 3)], 0.8);
+    }
+    // Decorative dots along the bottom edge (flowers, or snow in winter).
     for (var d = 0; d < 14; d++) {
       var dx = L.garden.x + 20 + rng() * (L.garden.w - 40);
       var dy = L.garden.y + L.garden.h - 14 + rng() * 8;
       ctx.fillStyle = s.season.id === 'winter' ? '#ffffff' : s.season.accent;
       circle(ctx, dx, dy, 2.5);
     }
-    // Beds
+    // Beds, each framed with wooden planks like a fenced garden bed.
     for (var bed = 0; bed < D.BEDS; bed++) {
       var bedY = L.garden.y + 8 + bed * (132 + 14);
+      var bedX = L.garden.x + 68;
+      var bedW = L.garden.w - 72;
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      rr(ctx, L.garden.x + 68, bedY + 4, L.garden.w - 72, 132, 10);
+      rr(ctx, bedX, bedY + 4, bedW, 132, 10);
       ctx.fill();
       ctx.fillStyle = s.season.soil;
-      rr(ctx, L.garden.x + 68, bedY, L.garden.w - 72, 132, 10);
+      rr(ctx, bedX, bedY, bedW, 132, 10);
       ctx.fill();
+      speckle(ctx, bedX, bedY, bedW, 132, bed * 31 + 5, 22,
+        ['rgba(0,0,0,0.20)', 'rgba(255,220,170,0.08)']);
+      // Wooden frame: top and bottom planks + corner posts.
+      ctx.fillStyle = '#8a6238';
+      ctx.fillRect(bedX - 4, bedY - 5, bedW + 8, 6);
+      ctx.fillRect(bedX - 4, bedY + 131, bedW + 8, 6);
+      ctx.fillStyle = '#6e4a26';
+      ctx.fillRect(bedX - 4, bedY - 5, bedW + 8, 2);
+      ctx.fillRect(bedX - 4, bedY + 131, bedW + 8, 2);
+      ctx.fillStyle = '#7a5230';
+      ctx.fillRect(bedX - 6, bedY - 6, 8, 10);
+      ctx.fillRect(bedX + bedW - 2, bedY - 6, 8, 10);
+      ctx.fillRect(bedX - 6, bedY + 128, 8, 10);
+      ctx.fillRect(bedX + bedW - 2, bedY + 128, 8, 10);
       for (var slot = 0; slot < D.PLOTS_PER_BED; slot++) {
         var i = bed * D.PLOTS_PER_BED + slot;
         drawPlot(ctx, g, g.plots[i], i);
@@ -565,6 +669,8 @@
   function drawGardener(ctx, x, y, g) {
     ctx.save();
     ctx.translate(x, y);
+    ctx.scale(1.2, 1.2);
+    shadow(ctx, 0, 1, 20, 5);
     // Boots, overalls, shirt, head, straw hat
     ctx.fillStyle = '#5d4030';
     ctx.fillRect(-9, -8, 8, 8);
@@ -572,6 +678,8 @@
     ctx.fillStyle = '#3f6fb2';
     rr(ctx, -11, -34, 22, 28, 5);
     ctx.fill();
+    ctx.fillStyle = '#2f5f94';
+    ctx.fillRect(-11, -12, 22, 6);
     ctx.fillStyle = '#e8b04b';
     ctx.fillRect(-11, -34, 22, 7);
     ctx.fillStyle = '#f2c9a0';
@@ -583,6 +691,12 @@
     ctx.fillStyle = '#222222';
     circle(ctx, -4, -45, 1.6);
     circle(ctx, 4, -45, 1.6);
+    // Smile.
+    ctx.strokeStyle = '#8a5a3a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, -41, 4, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
     // Right arm holds the watering can out toward the beds.
     ctx.strokeStyle = '#f2c9a0';
     ctx.lineWidth = 5;
@@ -590,11 +704,12 @@
     ctx.moveTo(8, -30);
     ctx.lineTo(20, -20);
     ctx.stroke();
-    drawCan(ctx, 30, -18, 0.85, -0.25);
+    drawCan(ctx, 30, -18, 0.95, -0.3);
     // A few water drops falling from the spout when the can is the tool.
     if (g.tool === 'can') {
-      droplet(ctx, 52, -6, 0.8);
-      droplet(ctx, 56, 4, 0.6);
+      droplet(ctx, 54, -4, 0.8);
+      droplet(ctx, 58, 6, 0.6);
+      droplet(ctx, 50, 12, 0.5);
     }
     ctx.restore();
   }
@@ -603,13 +718,19 @@
     var bed = Math.floor(index / D.PLOTS_PER_BED);
     var slot = index % D.PLOTS_PER_BED;
     var r = plotRect(bed, slot);
-    // Soil patch
-    ctx.fillStyle = plot.crop ? '#4e3319' : '#5d3f22';
+    // Soil patch: dark when watered, speckled always, with a soft rim.
+    ctx.fillStyle = plot.crop && plot.watered > 0 ? '#3d2712' : (plot.crop ? '#4e3319' : '#5d3f22');
     rr(ctx, r.x, r.y, r.w, r.h, 9);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    speckle(ctx, r.x, r.y, r.w, r.h, index * 7 + 3, 14,
+      ['rgba(0,0,0,0.25)', 'rgba(255,220,170,0.10)', 'rgba(0,0,0,0.18)']);
+    ctx.strokeStyle = 'rgba(0,0,0,0.30)';
     ctx.lineWidth = 2;
     rr(ctx, r.x, r.y, r.w, r.h, 9);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    ctx.lineWidth = 1;
+    rr(ctx, r.x + 2, r.y + 2, r.w - 4, r.h - 4, 7);
     ctx.stroke();
     // Furrows
     ctx.strokeStyle = 'rgba(0,0,0,0.22)';
@@ -623,6 +744,7 @@
     var cx = r.x + r.w / 2;
     var baseY = r.y + r.h - 14;
     if (plot.crop) {
+      shadow(ctx, cx, baseY + 2, 30, 7);
       var crop = D.CROP_BY_ID[plot.crop];
       var pop = plot.justPlanted > 0 ? 1 - plot.justPlanted : 0;
       drawPlant(ctx, crop, plot.stage, cx, baseY, pop, plot.watered);
@@ -650,27 +772,50 @@
       text(ctx, D.CROP_BY_ID[g.selectedSeed].name, cx, r.y + r.h / 2 + 12, 10, 'rgba(255,255,255,0.35)', 'center');
     }
     if (plot.weed) {
-      ctx.fillStyle = '#2f7d2a';
-      ctx.beginPath();
-      ctx.moveTo(r.x + 12, r.y + r.h - 10);
-      ctx.lineTo(r.x + 22, r.y + r.h - 44);
-      ctx.lineTo(r.x + 30, r.y + r.h - 10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(r.x + r.w - 30, r.y + r.h - 10);
-      ctx.lineTo(r.x + r.w - 20, r.y + r.h - 38);
-      ctx.lineTo(r.x + r.w - 12, r.y + r.h - 10);
-      ctx.closePath();
-      ctx.fill();
+      // Weeds: spiky jagged blades, not flat triangles.
+      var weedBase = r.y + r.h - 10;
+      [[r.x + 16, 34], [r.x + 26, 40], [r.x + r.w - 26, 36], [r.x + r.w - 16, 30]].forEach(function (b, bi) {
+        ctx.strokeStyle = bi % 2 ? '#4da337' : '#2f7d2a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(b[0], weedBase);
+        ctx.lineTo(b[0] - 4, weedBase - b[1] * 0.6);
+        ctx.lineTo(b[0] + 2, weedBase - b[1]);
+        ctx.stroke();
+      });
       text(ctx, 'WEED', cx, r.y + 14, 10, '#8fd14f', 'center', '900');
     }
     if (plot.pest) {
+      // Pest: a little bug with legs and antennae, not a purple blob.
+      var px = r.x + r.w - 18;
+      var py = r.y + 18;
+      ctx.strokeStyle = '#3a153c';
+      ctx.lineWidth = 2;
+      for (var leg = 0; leg < 3; leg++) {
+        ctx.beginPath();
+        ctx.moveTo(px - 6, py - 4 + leg * 4);
+        ctx.lineTo(px - 12, py - 6 + leg * 5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px + 6, py - 4 + leg * 4);
+        ctx.lineTo(px + 12, py - 6 + leg * 5);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(px - 3, py - 7);
+      ctx.lineTo(px - 6, py - 13);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px + 3, py - 7);
+      ctx.lineTo(px + 6, py - 13);
+      ctx.stroke();
       ctx.fillStyle = '#5c235d';
-      circle(ctx, r.x + r.w - 18, r.y + 18, 8);
+      circle(ctx, px, py, 8);
+      ctx.fillStyle = '#7a3a7d';
+      circle(ctx, px, py - 2, 4);
       ctx.fillStyle = '#e84a6f';
-      circle(ctx, r.x + r.w - 21, r.y + 16, 2);
-      circle(ctx, r.x + r.w - 15, r.y + 16, 2);
+      circle(ctx, px - 3, py - 2, 2);
+      circle(ctx, px + 3, py - 2, 2);
       text(ctx, 'PEST', cx, r.y + 14, 10, '#ff8fb3', 'center', '900');
     }
   }
@@ -687,9 +832,49 @@
 
   function drawTitle(ctx, g) {
     var s = S.seasonNow(g);
-    ctx.fillStyle = '#2c4a26';
+    // Sky: warm morning gradient, not flat green.
+    var sky = ctx.createLinearGradient(0, 0, 0, 520);
+    sky.addColorStop(0, '#7ec8e8');
+    sky.addColorStop(0.55, '#bfe8f2');
+    sky.addColorStop(1, '#ffe9a8');
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
-    // Rolling hills
+    // Sun with glow and rays.
+    var glow = ctx.createRadialGradient(1060, 130, 10, 1060, 130, 130);
+    glow.addColorStop(0, 'rgba(255,224,138,0.85)');
+    glow.addColorStop(1, 'rgba(255,224,138,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(930, 0, 260, 260);
+    ctx.strokeStyle = 'rgba(255,224,138,0.9)';
+    ctx.lineWidth = 5;
+    for (var ray = 0; ray < 12; ray++) {
+      var a = (ray / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(1060 + Math.cos(a) * 62, 130 + Math.sin(a) * 62);
+      ctx.lineTo(1060 + Math.cos(a) * 76, 130 + Math.sin(a) * 76);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffe08a';
+    circle(ctx, 1060, 130, 52);
+    ctx.fillStyle = '#fff3c4';
+    circle(ctx, 1060, 130, 40);
+    // Clouds.
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    [[220, 90], [520, 60], [830, 100]].forEach(function (c) {
+      ellipse(ctx, c[0], c[1], 52, 18);
+      ellipse(ctx, c[0] + 34, c[1] + 6, 38, 14);
+      ellipse(ctx, c[0] - 36, c[1] + 8, 30, 12);
+    });
+    // Rolling hills, three layers for depth.
+    ctx.fillStyle = '#8fce5a';
+    ctx.beginPath();
+    ctx.moveTo(0, 470);
+    ctx.quadraticCurveTo(320, 400, 640, 460);
+    ctx.quadraticCurveTo(960, 520, 1280, 440);
+    ctx.lineTo(1280, 720);
+    ctx.lineTo(0, 720);
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = '#7cc24a';
     ctx.beginPath();
     ctx.moveTo(0, 520);
@@ -708,20 +893,38 @@
     ctx.lineTo(0, 720);
     ctx.closePath();
     ctx.fill();
-    // Sun
-    ctx.fillStyle = '#ffe08a';
-    circle(ctx, 1060, 130, 52);
-    ctx.fillStyle = '#fff3c4';
-    circle(ctx, 1060, 130, 40);
-    // Sample crops decorating the title hill
+    // Wooden fence along the front hill + wildflowers.
+    ctx.fillStyle = '#8a6238';
+    for (var fx = 60; fx <= 1240; fx += 118) {
+      ctx.fillRect(fx, 592, 10, 34);
+    }
+    ctx.fillRect(40, 600, 1200, 6);
+    ctx.fillRect(40, 614, 1200, 6);
+    var frng = D.mulberry32(11);
+    for (var ff = 0; ff < 16; ff++) {
+      flowerDot(ctx, 40 + frng() * 1200, 640 + frng() * 60,
+        ['#ff8fb3', '#ffd94d', '#ffffff', '#c9a0ff'][Math.floor(frng() * 4)], 0.9);
+    }
+    // Sample crops decorating the title hill, on soil mounds.
     var demo = ['pea', 'tomato', 'pumpkin', 'carrot', 'iceberry', 'corn'];
     demo.forEach(function (id, i) {
       var crop = D.CROP_BY_ID[id];
-      drawPlant(ctx, crop, 3, 180 + i * 180, 640, 0, 0);
+      var dx = 180 + i * 180;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ellipse(ctx, dx, 674, 46, 8);
+      drawPlant(ctx, crop, 3, dx, 672, 0, 0);
     });
     drawGardener(ctx, 90, 692, g);
+    // Title with a soft shadow so it lifts off the sky.
+    text(ctx, 'SEEDKEEPER', W / 2 + 3, 153, 84, 'rgba(90,60,10,0.45)', 'center', '900');
     text(ctx, 'SEEDKEEPER', W / 2, 150, 84, '#ffe08a', 'center', '900');
+    text(ctx, '12 Crops.  4 Seasons.  1 Frost.', W / 2 + 2, 218, 30, 'rgba(90,60,10,0.35)', 'center');
     text(ctx, '12 Crops.  4 Seasons.  1 Frost.', W / 2, 216, 30, '#ffffff', 'center');
+    // Dark pill behind the instructions: pale text on a pale sky was
+    // unreadable before — contrast first, decoration second.
+    ctx.fillStyle = 'rgba(24,44,18,0.55)';
+    rr(ctx, W / 2 - 370, 280, 740, 102, 16);
+    ctx.fill();
     text(ctx, 'Plant seeds in the beds. Water them with the can.', W / 2, 300, 20, '#e8f5d8', 'center');
     text(ctx, 'Harvest before the season ends — the Frost comes on Winter Day 6.', W / 2, 330, 20, '#e8f5d8', 'center');
     text(ctx, 'Same-crop harvests in a row build a combo worth up to double.', W / 2, 360, 20, '#e8f5d8', 'center');
@@ -734,7 +937,7 @@
     rr(ctx, b.x, b.y, b.w, b.h, 12);
     ctx.stroke();
     text(ctx, 'START PLANTING', W / 2, b.y + 33, 26, '#ffe08a', 'center', '900');
-    text(ctx, 'Click or press Enter  •  Mouse + keyboard  •  No account, no network', W / 2, 626, 13, '#cfe8b8', 'center');
+    text(ctx, 'Click or press Enter  •  Mouse + keyboard  •  No account, no network', W / 2, 472, 13, '#e8f5d8', 'center');
   }
 
   function drawEnd(ctx, g) {
@@ -780,6 +983,26 @@
     text(ctx, st.score >= 250 ? 'A legendary harvest — the village eats well all winter!' :
       st.score >= 150 ? 'A fine harvest — the pantry is full.' :
       'A modest harvest — next year, plant earlier and water daily.', W / 2, 528, 17, '#ffffff', 'center');
+    // Snow-covered garden asleep at the bottom: a white hill, a fence,
+    // and a few snow-capped plants.
+    ctx.fillStyle = '#dfe9f5';
+    ctx.beginPath();
+    ctx.moveTo(0, 690);
+    ctx.quadraticCurveTo(400, 640, 800, 680);
+    ctx.quadraticCurveTo(1100, 705, 1280, 670);
+    ctx.lineTo(1280, 720);
+    ctx.lineTo(0, 720);
+    ctx.closePath();
+    ctx.fill();
+    var srng = D.mulberry32(23);
+    for (var sp = 0; sp < 7; sp++) {
+      var sx = 200 + srng() * 880;
+      ctx.fillStyle = '#9db8a4';
+      tuft(ctx, sx, 702, '#9db8a4', 1.35);
+      ctx.fillStyle = '#ffffff';
+      circle(ctx, sx - 5, 693, 3.5);
+      circle(ctx, sx + 4, 691, 3.5);
+    }
     var b = restartButtonRect();
     ctx.fillStyle = '#7a5230';
     rr(ctx, b.x, b.y, b.w, b.h, 12);
@@ -818,9 +1041,36 @@
   function drawCursor(ctx, g, mouse) {
     if (!mouse.inside) return;
     if (g.screen !== 'play') return;
+    // Which plot (if any) the mouse is over, so the cursor reads as an
+    // action on that bed — never a floating object.
+    var hover = -1;
+    for (var bed = 0; bed < D.BEDS; bed++) {
+      for (var slot = 0; slot < D.PLOTS_PER_BED; slot++) {
+        var pr = plotRect(bed, slot);
+        if (mouse.x >= pr.x && mouse.x < pr.x + pr.w && mouse.y >= pr.y && mouse.y < pr.y + pr.h) {
+          hover = bed * D.PLOTS_PER_BED + slot;
+        }
+      }
+    }
+    if (hover >= 0) {
+      var hb = Math.floor(hover / D.PLOTS_PER_BED);
+      var hs = hover % D.PLOTS_PER_BED;
+      var hr = plotRect(hb, hs);
+      ctx.strokeStyle = g.tool === 'can' ? 'rgba(127,195,255,0.9)' : 'rgba(255,217,77,0.9)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 5]);
+      rr(ctx, hr.x - 3, hr.y - 3, hr.w + 6, hr.h + 6, 11);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     if (g.tool === 'can') {
-      drawCan(ctx, mouse.x + 14, mouse.y - 6, 1.0, -0.2);
-      droplet(ctx, mouse.x + 44, mouse.y + 12, 0.8);
+      // The can is gripped at the cursor, spout tilted down; a stream of
+      // droplets arcs from the rose onto the plot below.
+      drawCan(ctx, mouse.x + 8, mouse.y - 14, 1.05, -0.5);
+      droplet(ctx, mouse.x + 40, mouse.y + 2, 0.85);
+      droplet(ctx, mouse.x + 46, mouse.y + 14, 0.7);
+      droplet(ctx, mouse.x + 50, mouse.y + 26, 0.55);
+      droplet(ctx, mouse.x + 43, mouse.y + 8, 0.5);
     } else if (g.tool === 'harvest') {
       ctx.fillStyle = '#c98a3a';
       ctx.beginPath();
