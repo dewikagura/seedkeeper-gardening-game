@@ -82,7 +82,22 @@
     R.draw(ctx, game, mouse, dt);
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  // Start rendering only once the illustrated assets are in (local files,
+  // so this is fast); never block the game if an asset fails — the loader
+  // resolves on error too, and render.js falls back to code-drawn art.
+  var started = false;
+  function boot() {
+    if (started) return;
+    started = true;
+    requestAnimationFrame(frame);
+  }
+  var A = window.SEEDKEEPER_ASSETS;
+  if (A) {
+    A.load().then(boot);
+    setTimeout(boot, 4000);
+  } else {
+    boot();
+  }
 
   // Expose the live game for play-tests and debugging in the console.
   window.SEEDKEEPER = game;
