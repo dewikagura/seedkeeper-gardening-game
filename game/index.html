@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="SEEDKEEPER — plant 12 crops across 4 seasons, water them with the can, and harvest before the Frost. A complete gardening game that plays offline.">
+<title>SEEDKEEPER — 12 Crops. 4 Seasons. 1 Frost.</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #1d2b1a;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+  }
+  #wrap {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    background: #2c4a26;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
+    cursor: none;
+  }
+  #fallback {
+    color: #f3ead2;
+    text-align: center;
+    padding: 24px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <div id="fallback">SEEDKEEPER needs a browser with canvas and JavaScript enabled.</div>
+</div>
+<script src="src/data.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/state.js"></script>
+<script src="src/render.js"></script>
+<script src="src/input.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
